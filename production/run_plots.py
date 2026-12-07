@@ -40,7 +40,6 @@ for i in range(len(alpha_beta)):
     solution = SP.solve(Random_IC, period_of_steps_to_save)
 
     chaos.plot_states(solution, SP, last_seconds=100, number_of_states=5)
-    # ani_GL_mp4 = chaos.animate_Ginzburg_Landau_2D_AP(SP, solution)
 
 # for i in range(len(alpha_beta)):
 #     alpha, beta = alpha_beta[i]
@@ -54,5 +53,4 @@ for i in range(len(alpha_beta)):
 
 #     solution = CN.solve(Random_IC, period_of_steps_to_save)
 
-#     chaos.plot_states(solution, CN, last_seconds=20, number_of_states=3)
-#     ani_GL_mp4 = chaos.animate_Ginzburg_Landau_2D_AP(CN, solution)
+#     chaos.plot_states(solution, CN, last_seconds=100, number_of_states=5)

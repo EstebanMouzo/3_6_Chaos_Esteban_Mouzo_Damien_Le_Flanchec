@@ -45,14 +45,11 @@
 \section{Introduction}
 
 This project consists in studying the rich physics of transition to disorder for spatially extended
-systems. A prototypical amplitude equation (the Ginzburg-Landau equation studied at the end
-of tutorial 3 in one dimension) describes a large amount of phenomena occurring in unstable
+systems. A prototypical amplitude equation describes a large amount of phenomena occurring in unstable
 systems, from nonlinear waves to phase transitions, from chemical reactions, superconductivity,
 superfluidity, and Bose-Einstein condensates to liquid crystals and strings in field theory. The
 goal of this project consists in investigating different regimes described by the complex Ginzburg-
-Landau equation (CGLE) in two spatial dimensions. A combination of algorithms presented
-during the lecture on advection-diffusion equations can be used to build a code solving the
-CGLE.\\
+Landau equation (CGLE) in two spatial dimensions.\\
 
 A pseudo-spectral method with an exponential time differencing scheme is well suited, and its
 accuracy should be checked first, for instance on the Benjamin-Feir instability of plane waves,
@@ -78,16 +75,32 @@ waves, which are observed in chemical reactions and in the heart, and at their i
 The following figures are made with the Pseudo-Spectral method, but the Crank-Nicolson solver should
 give similar results.
 
-\subsection{Frozen States}
+\subsection{Phase Turbulence}
+
+\subsection{Defect Turbulence}
+
+Defect turbulence is characterized by the presence of defects, i.e. of points where the amplitude is equal to zero.
+Subsequently, the phase is undefined at the location of defects. Here are two examples of defect turbulence:
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{../figures/Fourier/states_Am3.5_Bm0.44.png}
-  \caption{gnagnagna.}
+  \caption{Here, the defects form a structure almost frozen in time.}
   \label{fig:states_Am3.5_Bm0.44}
 \end{figure}
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap2_Bm1.33.png}
+  \caption{Here the defects are much more active and are moving in the frame.}
+  \label{fig:states_Ap2_Bm1.33}
+\end{figure}
+
 \subsection{Nucleation}
+
+Nucleation is a phenomenon of competition between defects that lead to stabilization. In the phase space,
+a small number of spirals (often only one in our small case) slowly take over the whole space. The following
+figure shows this evolution around the stabilization.
 
 \begin{figure}[H]
   \centering
@@ -95,6 +108,8 @@ give similar results.
   \caption{gnagnagna.}
   \label{fig:states_Am3.5_Bp0.45}
 \end{figure}
+
+\section{An application: the Beloussov-Jabotinski reaction}
 
 \section{Conclusion}
 
