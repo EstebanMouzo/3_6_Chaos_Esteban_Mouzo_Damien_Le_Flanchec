@@ -1,14 +1,6 @@
 import numpy as np
-import matplotlib.pyplot as plt
-from matplotlib import animation
-from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.image import AxesImage
-from pathlib import Path
-import matplotlib.ticker as ticker
-from IPython.display import HTML
-
-import imageio_ffmpeg
-plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
+import scipy.linalg as la
+import scipy.sparse as sparse
 
 def to_banded(M: np.ndarray) -> np.ndarray:
     """Tridiagonal matrix M in the format of solve_banded: ab[1 + i - j, j] = M[i, j]."""

@@ -5,7 +5,7 @@ RUN := uv run
 
 .PHONY: all install test lint data figures report clean
 
-all: test data figures report
+all: test run report
 
 install:
 	uv sync
@@ -13,14 +13,8 @@ install:
 test:
 	$(RUN) pytest
 
-data: results/configurations.npz
-	$(RUN) python production/run_simulation.py --sizes 4 8 16 32 64
-
-results/configurations.npz:
-	$(RUN) python production/sample_configurations.py
-
-figures:
-	$(RUN) python analysis/make_figures.py
+run:
+	$(RUN) python production/run.py
 
 report:
 	cd report && latexmk -pdf -quiet chaos.tex

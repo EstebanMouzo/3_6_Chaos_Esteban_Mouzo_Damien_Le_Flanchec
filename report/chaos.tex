@@ -7,6 +7,7 @@
 \usepackage[separate-uncertainty=true]{siunitx}
 \usepackage{microtype}
 \usepackage{placeins}
+\usepackage{float}
 \usepackage{xcolor}
 \usepackage[colorlinks=true, allcolors=blue!50!black]{hyperref}
 \usepackage[capitalise]{cleveref}
@@ -33,7 +34,11 @@
 
 \begin{abstract}
 
-    We simulate...
+    The complex Ginzburg-Landau equation (CGLE) is simulated in a two-dimensional domain with periodic boundary conditions.
+    Two types of solvers are implemented: a pseudo-spectral method and a Crank-Nicolson method. The accuracy of
+    those solvers is checked by testing various known points in the phase diagram of the CGLE.
+    Next, the phase diagram is reconstructed by computing the density of defects and checking the stability of the solutions.
+    Finally, an application on the Belousov-Zhabotinsky reaction is presented.
   
 \end{abstract}
 
@@ -57,5 +62,40 @@ transitions between them. These regimes can be characterized quantitatively by t
 topological defects, the correlation length and the spectrum of Lyapunov exponents, which gives
 access to the dimension of the chaotic attractor. Finally, one can look at the dynamics of spiral
 waves, which are observed in chemical reactions and in the heart, and at their interactions.
+
+\section{Implementation of two solvers}
+
+\subsection{Pseudo-spectral method}
+
+
+
+\subsection{Crank-Nicolson method}
+
+\newpage
+
+\section{Different cases of the CGLE}
+
+The following figures are made with the Pseudo-Spectral method, but the Crank-Nicolson solver should
+give similar results.
+
+\subsection{Frozen States}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Am3.5_Bm0.44.png}
+  \caption{gnagnagna.}
+  \label{fig:states_Am3.5_Bm0.44}
+\end{figure}
+
+\subsection{Nucleation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Am3.5_Bp0.45.png}
+  \caption{gnagnagna.}
+  \label{fig:states_Am3.5_Bp0.45}
+\end{figure}
+
+\section{Conclusion}
 
 \end{document}
