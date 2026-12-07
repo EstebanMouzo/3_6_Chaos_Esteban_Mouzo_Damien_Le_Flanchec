@@ -90,7 +90,7 @@ class CrankNicolson:
 
 
 
-    def solve(self, u_init: np.ndarray, method: str = "toeplitz", second_order: bool = True) -> np.ndarray:
+    def solve(self, u_init: np.ndarray, method: str = "toeplitz", period_of_steps_to_save:int = 1,  second_order: bool = True) -> np.ndarray:
 
         A, B = self.matrices(method)
         match method:
@@ -106,7 +106,7 @@ class CrankNicolson:
         n_x = self.n_x 
         u = np.asarray(u_init, dtype=np.result_type(A, u_init))
         v = np.asarray(u_init, dtype=np.result_type(A, u_init))
-        solution = np.empty((len(self.t), n_x, n_x), dtype=u.dtype)
+        solution = np.empty((len(self.t) // period_of_steps_to_save, n_x, n_x), dtype=u.dtype)
         solution[0] = u
 
         for n in range(1, len(self.t)):
@@ -120,7 +120,8 @@ class CrankNicolson:
                     case "toeplitz":
                         Buj = product_Toeplitz_tridiagonal(B,uj)
                         uj = solve(Buj + f)
-                solution[n,:,j] = uj
+                if n % period_of_steps_to_save == 0:
+                    solution[n // period_of_steps_to_save,:,j] = uj
                 u[:,j]=uj
 
             ### ADI, second along the j axis
@@ -133,7 +134,8 @@ class CrankNicolson:
                     case "toeplitz":
                         Bui = product_Toeplitz_tridiagonal(B,ui)
                         ui = solve(Bui + f)
-                solution[n,i,:] = ui
+                if n % period_of_steps_to_save == 0:
+                    solution[n // period_of_steps_to_save,i,:] = ui
                 u[i,:]=ui
 
         return solution
