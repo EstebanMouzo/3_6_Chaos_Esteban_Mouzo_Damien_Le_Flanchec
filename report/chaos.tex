@@ -11,6 +11,7 @@
 \usepackage{xcolor}
 \usepackage[colorlinks=true, allcolors=blue!50!black]{hyperref}
 \usepackage[capitalise]{cleveref}
+\usepackage{subcaption}
 
 \graphicspath{{../figures/}}
 \crefname{figure}{Fig.}{Figs.}
@@ -28,6 +29,8 @@
 \author{Damien Le Flanchec, Esteban Mouzo\\[2pt]\small PHY51171}
 \date{December 2026}
 
+\setcounter{tocdepth}{2}
+
 \begin{document}
 
 \maketitle
@@ -37,10 +40,12 @@
     The complex Ginzburg-Landau equation (CGLE) is simulated in a two-dimensional domain with periodic boundary conditions.
     Two types of solvers are implemented: a pseudo-spectral method and a Crank-Nicolson method. The accuracy of
     those solvers is checked by testing various known points in the phase diagram of the CGLE.
-    Next, the phase diagram is reconstructed by computing the density of defects and checking the stability of the solutions.
-    Finally, an application on the Belousov-Zhabotinsky reaction is presented.
+    Finaly, the phase diagram is reconstructed by computing the density of defects and checking the stability of the solutions.
   
 \end{abstract}
+
+\tableofcontents
+\newpage
 
 \section{Introduction}
 
@@ -49,40 +54,183 @@ systems. A prototypical amplitude equation describes a large amount of phenomena
 systems, from nonlinear waves to phase transitions, from chemical reactions, superconductivity,
 superfluidity, and Bose-Einstein condensates to liquid crystals and strings in field theory. The
 goal of this project consists in investigating different regimes described by the complex Ginzburg-
-Landau equation (CGLE) in two spatial dimensions.\\
+Landau equation in two spatial dimensions, with periodic boundary conditions.\\
 
-A pseudo-spectral method with an exponential time differencing scheme is well suited, and its
-accuracy should be checked first, for instance on the Benjamin-Feir instability of plane waves,
-whose growth rate is known analytically. The main goal is then to reconstruct the phase diagram
-of Chaté and Manneville: phase turbulence, defect turbulence, frozen states of spirals, and the
-transitions between them. These regimes can be characterized quantitatively by the density of
-topological defects, the correlation length and the spectrum of Lyapunov exponents, which gives
-access to the dimension of the chaotic attractor. Finally, one can look at the dynamics of spiral
-waves, which are observed in chemical reactions and in the heart, and at their interactions.
+The complex Ginzburg-Landau equation (CGLE) used in this report is given by:
+\begin{equation}
+  \boxed{\partial_tA=A+(1+i\alpha)\nabla^2A-(1+i\beta)|A|^2A}
+\end{equation}
+where $\alpha$ and $\beta$ are two real parameters.\\
+
+The main objective of this project is to reconstruct the phase diagram
+established by Chaté and Manneville~\cite{chate1996}, identifying the
+different dynamical regimes of the CGLE: phase turbulence, defect
+turbulence, frozen states, and the transitions between them.
+These regimes can be characterized quantitatively through the density
+and dynamics of topological defects, defined as points
+where the amplitude is zero and the phase is therefore undefined.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\textwidth]{../figures/Chaté-Manneville_Phase_Diagram.png}
+  \caption{Phase diagram as found in~\cite{chate1996}.}
+  \label{fig:Chate_Manneville_Phase_Diagram}
+\end{figure}
+
+Note that the CGLE in~\cite{chate1996} follows a slightly different definition:
+\begin{equation}
+  \partial_tA=A+(1+ib_1)\nabla^2A-(b_3-i)|A|^2A
+\end{equation}
+where $b_1$ and $b_3$ are two real parameters.\\
+
+This choice of parametrization alters the appearance of the phase diagram. In the case of Chaté and Manneville,
+it allows their Benjamin-Feir criterium to appear as a straight line (the BF line).
+Howether, we decided to use the simpler equation (1), notably because the point $(\alpha=0, \beta=0)$ represents
+then an easy way to obtain the real Ginzburg-Landau equation. Therefore, in this report, the expected
+appearance of the phase diagram is closer to the next figure:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../figures/phasediagram.jpg}
+  \caption{Phase diagram as found in~\cite{winterbottomCGLE}. It is valid for the CGLE in one spatial dimension.
+           Our exploration of this same space in two spacial dimensions can give different results, but the
+           shape of BF line will stay the same, and terms such as defect turbulence or phase turbulence
+           will be reintroduced and explored shortly.}
+  \label{fig:Phase_Diagram}
+\end{figure}
 
 \section{Implementation of two solvers}
 
+Two methods relying on completely different approaches were developped for this project: a pseudo-spectral
+method and a Crank-Nicolson method. This section presents both of them and provides verification of their
+accuracy.
+
 \subsection{Pseudo-spectral method}
 
+We consider a square periodic domain of side length $L$,
+discretized using $N\times N$ grid points:
+\begin{equation*}
+    t_n=n\Delta t,
+    \qquad
+    x_j=j\Delta x,
+    \qquad
+    y_l=l\Delta y,
+    \qquad
+    \Delta x=\Delta y=\frac{L}{N},
+\end{equation*}
+where $j,l=0,\dots,N-1$. Because of the periodic boundary
+conditions, the points $x=L$ and $y=L$ are excluded from the grid.\\
 
+The Fourier basis is naturally suited to the periodic boundary conditions considered in this project.
+Applying the Fourier transform to (1) gives
+\begin{equation}
+    \partial_t\widehat{A}
+    =(1-(1+i\alpha)|k|^2)\widehat{A}
+    -\mathcal{F}\left[(1+i\beta)|A|^2A\right],
+\end{equation}
+where $\mathcal{F}$ denotes the spatial Fourier transform.\\
+
+This decomposition into two terms -- one linear and one nonlinear --
+allows us to treat them separately. The linear term is computed
+in Fourier space, where the Laplacian becomes a simple multiplication
+by $-|k|^2$, while the nonlinear term is evaluated in
+physical space to avoid convolution products.\\
+
+We introduce the following notations:
+\begin{equation*}
+    \mathcal{L}_k=1-(1+i\alpha)|k|^2,
+    \qquad
+    \mathcal{N}(A)=-(1+i\beta)|A|^2A.
+\end{equation*}
+
+The equation then reads
+\begin{equation}
+    \partial_t\widehat{A}
+    =\mathcal{L}_{k}\widehat{A}
+    +\widehat{\mathcal{N}}(A).
+    \label{eq:fourier_cgle}
+\end{equation}
+
+\\
+
+A time-stepping scheme is required to account for the evolution of the nonlinear term $N$.
+Multiplying the equation~\eqref{eq:fourier_cgle} by the integrating factor
+$e^{-\mathcal{L}_{k}t}$ gives
+\begin{equation}
+    \partial_t\left(
+        e^{-\mathcal{L}_{k}t}\widehat{A}
+    \right)
+    =e^{-\mathcal{L}_{k}t}
+    \widehat{\mathcal{N}}(A).
+\end{equation}
+
+\\
+Assuming that the nonlinear term $\mathcal{N}(A)$ remains constant
+over one time step, we integrate between $t_n$ and
+$t_{n+1}=t_n+\Delta t$:
+\begin{equation}
+    \boxed{
+    \widehat{A}_{n+1}
+    =e^{\mathcal{L}_{k}\Delta t}\widehat{A}_n
+    +\frac{e^{\mathcal{L}_{k}\Delta t}-1}
+    {\mathcal{L}_{k}}
+    \widehat{\mathcal{N}}(A_n)
+    }
+\end{equation}
+
+When $\mathcal{L}_k=0$, the fraction is replaced by its limit
+$\Delta t$.
 
 \subsection{Crank-Nicolson method}
 
 
+\subsection{Comparison between these methods}
 
-\newpage
+The following figure shows the results of the simulation with $\alpha=-3.5$ and
+$\beta=-0.44$ with both methods. As for in most of the the phase space, the behaviour
+of the simulation is essentially the same between methods.
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../figures/Fourier/states_Am3.5_Bm0.44.png}
+        \caption{Pseudo-spectral method.}
+        \label{fig:states_Fourier_Am3.5_Bm0.44}
+    \end{subfigure}
+
+    \vspace{0.3cm}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../figures/Crank_Nicolson/states_Am3.5_Bm0.44.png}
+        \caption{Crank-Nicolson method.}
+        \label{fig:states_CN_Am3.5_Bm0.44}
+    \end{subfigure}
+    \caption{Comparison of the two numerical methods for
+    $\alpha=-3.5$ and $\beta=-0.44$..}
+    \label{fig:comparison_Am3.5_Bm0.44}
+\end{figure}
+
+\subsubsection{Validation with the Benjamin-Feir instability}
+
+To validate both numerical solvers, we study the linear
+stability of the spatially homogeneous solution of the CGLE,
+following the analysis presented in \cite[Sec.~II.B and II.D]
+{aranson2002}.
 
 \section{Different cases of the CGLE}
 
-The following figures are made with the Pseudo-Spectral method, but the Crank-Nicolson solver should
-give similar results.
+The following figures are made with the Pseudo-Spectral method because experience has shown that it is
+faster in the perimeter of our study. The previous section has shown that the same analysis with the
+Crank-Nicolson method should provide essentially the same results.
 
 \subsection{Phase Turbulence}
 
 \subsection{Defect Turbulence}
 
 Defect turbulence is characterized by the presence of defects, i.e. of points where the amplitude is equal to zero.
-Subsequently, the phase is undefined at the location of defects. Here are two examples of defect turbulence:
+Subsequently, the phase is undefined at the location of defects. The simulation used in order to compare our
+two solvers in the preceeding section was a first example of defect turbulence. Here is another example:
 
 \begin{figure}[H]
   \centering
@@ -93,9 +241,9 @@ Subsequently, the phase is undefined at the location of defects. Here are two ex
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap2_Bm1.33.png}
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap1.0_Bm1.0.png}
   \caption{Here the defects are much more active and are moving in the frame.}
-  \label{fig:states_Ap2_Bm1.33}
+  \label{fig:states_Ap1.0_Bm1.0}
 \end{figure}
 
 \subsection{Nucleation}
@@ -111,8 +259,32 @@ figure shows this evolution around the stabilization.
   \label{fig:states_Am3.5_Bp0.45}
 \end{figure}
 
-\section{An application: the Beloussov-Jabotinski reaction}
+\section{Reconstruction of the phase diagram}
+
+An exploration of the phase diagram for $\alpha \in [0,4]$ and $\beta \in [-4,4]$ is performed.
+The protocol for each point is as follows:
+\begin{itemize}
+  \item Simulate the CGLE with a initial condition randomely perturbed compared to a stable known solution.
+  \item After a fixed amount of time, the difference with the known value of the propagated exact solution
+  gives information on the stability.
+  \item The density of defects is computed, providing information on the type of chaos to be expected.
+\end{itemize}
+The result of this exploration is shown in the following figure:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Phase_Analysis_long.png}
+  \caption{The dotted blue line corresponds to the Benjamin-Feir criterium.}
+  \label{fig:Phase_Analysis_long}
+\end{figure}
 
 \section{Conclusion}
+
+\clearpage
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
 
 \end{document}
