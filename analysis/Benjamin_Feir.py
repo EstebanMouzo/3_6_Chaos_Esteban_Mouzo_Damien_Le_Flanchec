@@ -30,16 +30,21 @@ for method in ["SP", "CN"]:
         k = data["k"]
         modes = data["modes"]
 
-    # Remove the homogeneous phase rotation
-    mean = solution.mean(axis=(1, 2), keepdims=True)
-    phase = np.angle(solution / mean)
+    # The homogeneous solution A_0(t) = exp(-i*beta*t) rotates uniformly
+    # in phase. Multiplying the numerical solution by exp(i*beta*t)
+    # removes this analytical rotation, leaving only the amplitude
+    # and phase perturbations.
+    # Taking the argument of the resulting complex field gives the
+    # phase perturbation phi(x, y, t).
+    phase = np.angle(solution * np.exp(1j * beta * times[:, None, None])) 
 
-    # Fourier decomposition of the phase perturbation
+    # Apply a Fourier transform along x to separate the spatial modes.
     phase_hat = np.fft.rfft(phase.mean(axis=1), axis=-1) / n_points
-
+    # Extract the amplitude of each initially excited unstable mode.
     mode_amplitudes = np.abs(phase_hat[:, modes])
 
-    # Measure the growth rates by linear regression
+    # Taking the logarithm gives a linear function of time whose slope is the growth rate.
+    # Measure the growth rates by linear regression:
     fit = (times >= 2) & (times <= 15) # those times are arbitrary
     rates = np.polyfit(times[fit], np.log(mode_amplitudes[fit]), 1)[0]
     ax.scatter(k, rates, marker="x", label=method)

@@ -3,7 +3,7 @@
 
 RUN := uv run
 
-.PHONY: all install test lint data figures report clean
+.PHONY: install clean all test run Benjamin_Feir plots animations report custom
 
 all: test run Benjamin_Feir plots animations report
 
@@ -15,6 +15,9 @@ test:
 
 run:
 	$(RUN) python production/run.py
+
+custom:
+	$(RUN) python production/custom.py $(ARGS)
 
 plots:
 	$(RUN) python analysis/plots.py

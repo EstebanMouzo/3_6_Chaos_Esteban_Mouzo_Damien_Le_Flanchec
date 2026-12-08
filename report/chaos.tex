@@ -151,8 +151,6 @@ The equation then reads
     \label{eq:fourier_cgle}
 \end{equation}
 
-\\
-
 A time-stepping scheme is required to account for the evolution of the nonlinear term $N$.
 Multiplying the equation~\eqref{eq:fourier_cgle} by the integrating factor
 $e^{-\mathcal{L}_{k}t}$ gives
@@ -164,7 +162,6 @@ $e^{-\mathcal{L}_{k}t}$ gives
     \widehat{\mathcal{N}}(A).
 \end{equation}
 
-\\
 Assuming that the nonlinear term $\mathcal{N}(A)$ remains constant
 over one time step, we integrate between $t_n$ and
 $t_{n+1}=t_n+\Delta t$:
@@ -182,6 +179,7 @@ When $\mathcal{L}_k=0$, the fraction is replaced by its limit
 $\Delta t$.
 
 \subsection{Crank-Nicolson method}
+
 
 
 \subsection{Comparison between these methods}
@@ -213,18 +211,106 @@ of the simulation is essentially the same between methods.
 
 \subsubsection{Validation with the Benjamin-Feir instability}
 
-To validate both numerical solvers, we study the linear
-stability of the spatially homogeneous solution of the CGLE,
-following the analysis presented in \cite[Sec.~II.B and II.D]
-{aranson2002}.
+The Benjamin--Feir instability occurs when
+$1+\alpha\beta<0$.\\
 
-\section{Different cases of the CGLE}
+To validate our numerical solvers, the linear
+stability of the spatially homogeneous solution of the CGLE is studied
+following the analysis presented in~\cite[Sec.~II.D]{aranson2002}.\\
+
+Taking $\mathbf{Q}=0$ in Eq.~(17) of~\cite{aranson2002}
+gives the homogeneous solution
+\begin{equation}
+    A_0(t)=e^{-i\beta t}.
+\end{equation}
+
+Similarly, taking $\mathbf{Q}=0$ in their dispersion relation
+(Eq.~(19)), we obtain
+\begin{equation}
+    \sigma_{\pm}(k)=-1-k^2
+    \pm\sqrt{1-2\alpha\beta k^2-\alpha^2 k^4}.
+    \label{eq:BF_dispersion}
+\end{equation}
+
+The modes satisfying
+$0<k<k_c$ are unstable, where
+\begin{equation}
+    k_c=\sqrt{\frac{-2(1+\alpha\beta)}{1+\alpha^2}}.
+\end{equation}
+
+We introduce small amplitude and phase perturbations around
+the homogeneous solution:
+\begin{equation}
+    A(x,y,t)=(1+r(x,t))e^{i(-\beta t+\phi(x,t))}.
+\end{equation}
+
+To excite only the unstable branch, the initial perturbations are chosen along
+the corresponding eigenvectors:
+\begin{equation}
+    \begin{aligned}
+        \phi(x,0)&=\varepsilon
+        \sum_{0<k_m<k_c}\cos(k_m x),\\
+        r(x,0)&=\varepsilon
+        \sum_{0<k_m<k_c}
+        \frac{\alpha k_m^2}{\sigma_+(k_m)+2+k_m^2}
+        \cos(k_m x),
+    \end{aligned}
+\end{equation}
+where $k_m=2\pi m/L$ and $\varepsilon=10^{-5}$.
+
+Both solvers propagate this initial condition with
+$\alpha=2$, $\beta=-1.33$, $L=100$, $N=64$ and
+$\Delta t=0.01$.
+
+Following Eq.~(18) of~\cite{aranson2002} with $\mathbf{Q}=0$,
+we remove the phase rotation to extract the phase perturbation:
+\begin{equation}
+    \phi(\mathbf{x},t)
+    =\arg\left(A(\mathbf{x},t)e^{i\beta t}\right).
+\end{equation}
+
+In the linear regime, each unstable Fourier mode evolves as
+\begin{equation}
+    |\widehat{\phi}_k(t)|
+    \propto e^{\sigma_+(k)t}.
+\end{equation}
+
+The numerical growth rates are obtained by linear regression
+of $\ln|\widehat{\phi}_k(t)|$ over the time interval $t\in[2,15]$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]
+    {../figures/Benjamin_Feir.png}
+    \caption{Comparison of the analytical and numerical
+    growth rates of the Benjamin--Feir instability for
+    $\alpha=2$ and $\beta=-1.33$.}
+    \label{fig:BF_validation}
+\end{figure}
+
+\section{Various cases of the CGLE}
 
 The following figures are made with the Pseudo-Spectral method because experience has shown that it is
 faster in the perimeter of our study. The previous section has shown that the same analysis with the
 Crank-Nicolson method should provide essentially the same results.
 
 \subsection{Phase Turbulence}
+
+Phase turbulence can happen in a relatively small portion of phase space, adjecent to the BF line.
+It is characterized by the absence of defects, meaning that the amplitude is nonzero on the totality of
+the domain.\\
+
+In addition, phase turbulence is a good example of behaviour that is dependant on the initial condition.
+The following figure was obtained using a uniform initial equal to one, with a small phase eprturbation.
+The same simulation made with the same random initial condition centered around zero as the other simulations
+could have led to defect turbulence.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap2.0_Bm0.7.png}
+  \caption{The amplitude is nowhere close to zero (there are no defects), and a cellular structure varies other time.}
+  \label{fig:states_Am3.5_Bm0.44}
+\end{figure}
 
 \subsection{Defect Turbulence}
 
@@ -235,14 +321,25 @@ two solvers in the preceeding section was a first example of defect turbulence. 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{../figures/Fourier/states_Am3.5_Bm0.44.png}
-  \caption{Here, the defects form a structure almost frozen in time.}
+  \caption{Here, the defects form a celullar structure that move slowly.}
   \label{fig:states_Am3.5_Bm0.44}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap1.0_Bm1.0.png}
-  \caption{Here the defects are much more active and are moving in the frame.}
+  \caption{The defects are much more active and are moving dynamically in the frame.}
+  \label{fig:states_Ap1.0_Bm1.0}
+\end{figure}
+
+\subsection{Frozen States}
+
+Frozen states manifest cellular structures that become stable.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Am0.2712_Bp0.8846.png}
+  \caption{The cellular structure does not change whatsoever over time once installed.}
   \label{fig:states_Ap1.0_Bm1.0}
 \end{figure}
 
@@ -255,7 +352,7 @@ figure shows this evolution around the stabilization.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{../figures/Fourier/states_Am3.5_Bp0.45.png}
-  \caption{gnagnagna.}
+  \caption{The spiral slowly grows over the whole domain.}
   \label{fig:states_Am3.5_Bp0.45}
 \end{figure}
 
@@ -284,7 +381,5 @@ The result of this exploration is shown in the following figure:
 \addcontentsline{toc}{section}{References}
 \bibliographystyle{unsrt}
 \bibliography{references}
-
-\end{document}
 
 \end{document}

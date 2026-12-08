@@ -15,36 +15,39 @@ n_points = 256
 dt = 0.05
 period_of_steps_to_save = 30
 
-# We use a list of known problems (alpha, beta, t_max) that produce interesting patterns for the report.
-problems = [
-                (-3.5, -0.44, 150),       # Defect turbulence
-                # (1, -1, 150),             # Benjamin-Feir boundary
-                (-3.5, 0.45, 350),        # Nucleation
-                (-0.2712, 0.8846, 150),    # Frozen States
-]
+# We use a list of known problems (alpha, beta, t_max, initial condition) that produce interesting patterns for the report.
+problems = [(-3.5, -0.44, 150, "rd"),       # Defect turbulence
+            (2, -0.7, 300, "unif_pert"),    # Phase turbulence
+            (-3.5, 0.45, 200, "rd"),        # Nucleation
+            (-0.2712, 0.8846, 150, "rd"),   # Frozen States
+            ]
 
 # Pseudo-Spectral method
 for i in range(len(problems)):
-    alpha, beta, t_max = problems[i]
+    alpha, beta, t_max, ic = problems[i]
     n_t = int(t_max / dt)
     SP = chaos.Spectral2D_CGL(x0, x1, n_points, t_max, n_t, alpha, beta)
 
-    # Using a random initial condition
-    Random_IC = (rng.standard_normal((len(SP.x), len(SP.y))) / np.sqrt(2) +
-                        1j * rng.standard_normal((len(SP.x), len(SP.y))) / np.sqrt(2))
-    Random_IC /= np.max(np.abs(Random_IC))
+    shape = (len(SP.x), len(SP.y))
+    if ic == "rd":
+        IC = (rng.standard_normal(shape) +
+            1j * rng.standard_normal(shape)) / np.sqrt(2)
+        IC /= np.max(np.abs(IC))
+    elif ic == "unif_pert":
+        phi = 0.1 * rng.standard_normal(shape)
+        IC = np.exp(1j * phi)
 
-    solution = SP.solve(Random_IC, period_of_steps_to_save)
+    solution = SP.solve(IC, period_of_steps_to_save)
 
     # Save the solution and simulation parameters
     output = f"analysis/SP_A{alpha}_B{beta}.npz"
 
-    np.savez(output, solution=solution, initial_condition=Random_IC, x=SP.x, y=SP.y, times=SP.times,
+    np.savez(output, solution=solution, initial_condition=IC, x=SP.x, y=SP.y, times=SP.times,
              alpha=alpha, beta=beta, x_min=x0, x_max=x1, n_points=n_points, t_max=t_max, n_t=n_t,
              dt=dt, period_of_steps_to_save=period_of_steps_to_save,)
 
 # Crank-Nicolson for the first problem
-alpha, beta, t_max = problems[0]
+alpha, beta, t_max, ic = problems[0]
 n_t = int(t_max / dt)
 CN = chaos.CrankNicolson(x0, x1, n_points, t_max, n_t, alpha, beta)
 # Using a random initial condition
@@ -68,7 +71,7 @@ np.savez(output, solution=solution, initial_condition=Random_IC, x=CN.x, y=CN.y,
 alpha, beta = 2.0, -1.33
 x0, x1 = 0, 100
 L = x1 - x0
-n_points = 156
+n_points = 128
 t_max = 20
 dt = 0.01
 n_t = int(t_max / dt)
@@ -103,7 +106,7 @@ for method, Solver in [("SP", chaos.Spectral2D_CGL), ("CN", chaos.CrankNicolson)
     solution = solver.solve(BF_IC, period_of_steps_to_save=period_of_steps_to_save)
 
     # Save the solution and simulation parameters
-    output = f"analysis/BF_A{alpha}_B{beta}_{method}.npz"
+    output = f"analysis/BF_A{'p' if alpha >= 0 else 'm'}{abs(alpha)}_B{'p' if beta >= 0 else 'm'}{abs(beta)}_{method}.npz"
 
     np.savez(output, solution=solution, initial_condition=BF_IC,
             x=solver.x, y=solver.y, times=solver.times,

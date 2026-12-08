@@ -68,10 +68,10 @@ class CrankNicolson:
         match method:
             case "dense":
                 A = periodic_tridiagonal(-lapcoef, 2*lapcoef + 2/dt, -lapcoef)
-                B = periodic_tridiagonal(lapcoef, -2*lapcoef + 1/2 + 2/dt, lapcoef)
+                B = periodic_tridiagonal(lapcoef, -2*lapcoef + 1 + 2/dt, lapcoef)
             case "toeplitz":
                 A = Toeplitz_tridiagonal(2*lapcoef + 2/dt, -lapcoef)
-                B = Toeplitz_tridiagonal(-2*lapcoef + 1/2 + 2/dt, lapcoef)
+                B = Toeplitz_tridiagonal(-2*lapcoef + 1 + 2/dt, lapcoef)
 
         return A, B
 
