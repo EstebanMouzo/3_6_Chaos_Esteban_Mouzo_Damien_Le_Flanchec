@@ -2,17 +2,6 @@ import numpy as np
 import scipy.linalg as la
 import scipy.sparse as sparse
 
-def to_banded(M: np.ndarray) -> np.ndarray:
-    """Tridiagonal matrix M in the format of solve_banded: ab[1 + i - j, j] = M[i, j]."""
-    ab = np.zeros((3, len(M)), dtype=M.dtype)
-    ab[0, 1:] = np.diag(M, 1)    # superdiagonal
-    ab[1] = np.diag(M)           # diagonal
-    ab[2, :-1] = np.diag(M, -1)  # subdiagonal
-    ab[0,0]=M[-1,0]
-    ab[2,-1]=M[0,-1]
-    return ab
-
-
 def product_Toeplitz_tridiagonal(c,u):
     '''Product of the symmetric Toeplitz matrix defined by the column c and the vector u '''
     n=len(u)
@@ -35,17 +24,19 @@ def norm(vect,n):
     return(norm)
 
 class CrankNicolson:
-    """Solve du/dt = u + (1+i*alpha) (d^2u/dx^2 + d^2u/dy^2) -(beta - i) u |u|^2 with the Crank-Nicolson scheme."""
+    """Solve du/dt = u + (1+i*alpha) (d^2u/dx^2 + d^2u/dy^2) - (1+i*beta) u |u|^2 with the Crank-Nicolson scheme."""
 
     def __init__(self, x_min: float, x_max: float, n_x: int, t_max: float, n_t: int, alpha: float, beta: float) -> None:
         self.x, self.dx = np.linspace(x_min, x_max, n_x, retstep=True)
         self.y, self.dy = np.linspace(x_min, x_max, n_x, retstep=True)
-        self.t, self.dt = np.linspace(0, t_max, n_t, retstep=True)
+        self.t, self.dt = np.linspace(0, t_max, n_t + 1, retstep=True)
         self.n_x=n_x
         self.alpha = alpha
         self.beta = beta
         self.t_max=t_max
+        self.n_t=n_t
         self.x_min, self.x_max = x_min, x_max
+        self.times = np.linspace(0, t_max, n_t + 1)
 
 
     def matrices(self,  method: str = "dense") -> tuple[np.ndarray, np.ndarray]:
@@ -73,22 +64,21 @@ class CrankNicolson:
         ### Au(n+1/2,i)=Bu(n,i)+fu(n)
         ### Au(n+1/2,j)=Bu(n,j)+fu(n)
 
+        lapcoef = (1 + 1j * alpha)/(self.dx**2) ### implicitly considers the grid is square
         match method:
             case "dense":
-                A = periodic_tridiagonal(-(1 + 1j * alpha), 2*(1 + 1j * alpha) + 2/dt, -(1 + 1j * alpha))
-                B = periodic_tridiagonal((1 + 1j * alpha), -2*(1 + 1j * alpha) + 1/2 + 2/dt, (1 + 1j * alpha))
+                A = periodic_tridiagonal(-lapcoef, 2*lapcoef + 2/dt, -lapcoef)
+                B = periodic_tridiagonal(lapcoef, -2*lapcoef + 1/2 + 2/dt, lapcoef)
             case "toeplitz":
-                A = Toeplitz_tridiagonal(2*(1 + 1j * alpha) + 2/dt, -(1 + 1j * alpha))
-                B = Toeplitz_tridiagonal(-2*(1 + 1j * alpha) + 1/2 + 2/dt, (1 + 1j * alpha))
+                A = Toeplitz_tridiagonal(2*lapcoef + 2/dt, -lapcoef)
+                B = Toeplitz_tridiagonal(-2*lapcoef + 1/2 + 2/dt, lapcoef)
 
         return A, B
 
 
     def sourceGL(self, u: np.ndarray) -> np.ndarray:
-        f_u=-(1 + self.beta*1j)*np.abs(u)**2*u/2
+        f_u=-(1 + self.beta*1j)*np.abs(u)**2*u
         return f_u
-
-
 
     def solve(self, u_init: np.ndarray, method: str = "toeplitz", period_of_steps_to_save:int = 1,  second_order: bool = True) -> np.ndarray:
 
@@ -102,11 +92,11 @@ class CrankNicolson:
             case _:
                 raise ValueError(f"unknown method {method!r}")
 
-
         n_x = self.n_x 
-        u = np.asarray(u_init, dtype=np.result_type(A, u_init))
-        v = np.asarray(u_init, dtype=np.result_type(A, u_init))
-        solution = np.empty((len(self.t) // period_of_steps_to_save, n_x, n_x), dtype=u.dtype)
+        u = np.array(u_init, dtype=np.result_type(A, u_init), copy=True)
+
+        self.times = np.arange(0, self.n_t + 1, period_of_steps_to_save) * self.t_max / self.n_t
+        solution = np.zeros((len(self.times), *u.shape), dtype=np.complex128)
         solution[0] = u
 
         for n in range(1, len(self.t)):

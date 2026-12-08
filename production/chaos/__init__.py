@@ -9,9 +9,9 @@ The equation is given by
 * ``crank_nicolson``: crank-nicolson solver,
 """
 
-from chaos.crank_nicolson import CrankNicolson
-from chaos.fourier import Gaussian2D, Spectral2D_CGL
-from chaos.plots import plot_states, plot_statistics, animate_Ginzburg_Landau_2D_X, animate_Ginzburg_Landau_2D_AP, animate_Ginzburg_Landau_2D_ARI
+from .crank_nicolson import CrankNicolson
+from .fourier import Gaussian2D, Spectral2D_CGL
+from .plots import plot_states, plot_statistics, animate_Ginzburg_Landau_2D_X, animate_Ginzburg_Landau_2D_AP, animate_Ginzburg_Landau_2D_ARI
 
 __all__ = [
     "CrankNicolson",

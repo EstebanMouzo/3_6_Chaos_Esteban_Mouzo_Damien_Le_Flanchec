@@ -10,7 +10,7 @@ from IPython.display import HTML
 import imageio_ffmpeg
 plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
 
-from chaos.fourier import Spectral2D_CGL
+from .fourier import Spectral2D_CGL
 
 def plot_states(solution, solver, last_seconds=20, number_of_states=3):
     '''
@@ -184,6 +184,7 @@ def animate_Ginzburg_Landau_2D_AP(solver: Spectral2D_CGL, solution: np.ndarray) 
         return amp_image, phase_image
 
     anim = animation.FuncAnimation(fig, update, frames=len(solver.times), interval=50, blit=False)
+
     # save the animation in a mp4 file:
     output = Path(f"figures/{'Fourier' if isinstance(solver, Spectral2D_CGL) else 'Crank_Nicolson'}"
                 f"/"+f"AP_A{'p' if (np.sign(solver.alpha)==1) else 'm'}{np.abs(solver.alpha)}_B{'p' if (np.sign(solver.beta)==1) else 'm'}{np.abs(solver.beta)}.mp4")

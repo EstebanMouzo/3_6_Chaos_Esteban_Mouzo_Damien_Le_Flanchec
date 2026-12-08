@@ -5,7 +5,7 @@ RUN := uv run
 
 .PHONY: all install test lint data figures report clean
 
-all: test plots animations Beloussov_Jabotinski report
+all: test run Benjamin_Feir plots animations report
 
 install:
 	uv sync
@@ -13,14 +13,17 @@ install:
 test:
 	$(RUN) pytest
 
+run:
+	$(RUN) python production/run.py
+
 plots:
-	$(RUN) python production/run_plots.py
+	$(RUN) python analysis/plots.py
 
 animations:
-	$(RUN) python production/run_animations.py
+	$(RUN) python analysis/animations.py
 
-Beloussov_Jabotinski:
-	$(RUN) python production/run_Beloussov_Jabotinski.py
+Benjamin_Feir:
+	$(RUN) python analysis/Benjamin_Feir.py
 
 report:
 	cd report && latexmk -pdf -quiet chaos.tex
