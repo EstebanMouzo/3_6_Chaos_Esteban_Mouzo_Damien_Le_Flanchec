@@ -81,24 +81,22 @@ epsilon = 1e-5  # amplitude of the perturbation
 
 # Critical wavenumber and unstable Fourier modes to perturb
 k_c = np.sqrt(-2*(1 + alpha*beta)/(1 + alpha**2))
-modes = np.arange(1, int(np.ceil(k_c*L/(2*np.pi))))
-k = 2*np.pi*modes/L
+modes = np.arange(1, int(np.ceil(k_c*L/(2*np.pi)))) # arrangement of the modes' numbers until k_c
+k = 2*np.pi*modes/L                                 # actual modes
 
-# Analytical growth rates
+# Analytical growth rates (note that in literature it is noted lambda, but we use sigma because python doesn't like lambda)
 sigma = -1 - k**2 + np.sqrt(1 - 2*alpha*beta*k**2 - alpha**2*k**4)
+
+# Random amplitude and phase perturbations around the homogeneous solution
+r = epsilon * rng.standard_normal(n_points, n_points)
+phi = epsilon * rng.standard_normal(n_points, n_points)
+# Perturbed initial condition
+IC = (1 + r) * np.exp(1j * phi)
 
 for method, Solver in [("SP", chaos.Spectral2D_CGL), ("CN", chaos.CrankNicolson),]:
 
     solver = Solver(x0, x1, n_points, t_max, n_t, alpha, beta)
     X, Y = np.meshgrid(solver.x, solver.y)
-
-    # Construct amplitude and phase perturbations along the unstable eigenvectors of the linearized CGLE.
-    r = np.zeros_like(X)
-    phi = np.zeros_like(X)
-    for k_i, sigma_i in zip(k, sigma):
-        wave = epsilon * np.cos(k_i * X)
-        phi += wave
-        r += alpha*k_i**2/(sigma_i + 2 + k_i**2) * wave
 
     # Perturbed homogeneous solution
     BF_IC = (1 + r) * np.exp(1j*phi)

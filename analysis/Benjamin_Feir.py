@@ -21,14 +21,14 @@ fig, ax = plt.subplots(figsize=(7, 5))
 
 for method in ["SP", "CN"]:
 
-    with np.load(f"analysis/BF_A2.0_B-1.33_{method}.npz") as data:
+    with np.load(f"analysis/BF_Ap2.0_Bm1.33_{method}.npz") as data:
         solution = data["solution"]
         times = data["times"]
         alpha = float(data["alpha"])
         beta = float(data["beta"])
         n_points = int(data["n_points"])
-        k = data["k"]
-        modes = data["modes"]
+        L = float(data["x_max"] - data["x_min"])
+        k_c = float(data["k_c"])
 
     # The homogeneous solution A_0(t) = exp(-i*beta*t) rotates uniformly
     # in phase. Multiplying the numerical solution by exp(i*beta*t)
@@ -38,14 +38,24 @@ for method in ["SP", "CN"]:
     # phase perturbation phi(x, y, t).
     phase = np.angle(solution * np.exp(1j * beta * times[:, None, None])) 
 
-    # Apply a Fourier transform along x to separate the spatial modes.
-    phase_hat = np.fft.rfft(phase.mean(axis=1), axis=-1) / n_points
-    # Extract the amplitude of each initially excited unstable mode.
-    mode_amplitudes = np.abs(phase_hat[:, modes])
+    # Compute the 2D Fourier wavevectors
+    k = 2 * np.pi * np.fft.fftfreq(n_points, d=L/n_points)
+    kx, ky = np.meshgrid(k, k)
+    K = np.sqrt(kx**2 + ky**2)
+
+    # Select the unstable Fourier modes
+    mask = (K > 0) & (K < k_c)
+
+    # Apply the 2D Fourier transform to the phase perturbation
+    phase_hat = np.fft.fft2(phase, axes=(-2, -1)) / n_points**2
+
+    # Extract the amplitude of each unstable Fourier mode
+    mode_amplitudes = np.abs(phase_hat[:, mask])
+    k = K[mask]
 
     # Taking the logarithm gives a linear function of time whose slope is the growth rate.
     # Measure the growth rates by linear regression:
-    fit = (times >= 2) & (times <= 15) # those times are arbitrary
+    fit = (times >= 5) & (times <= 15) # those times are arbitrary
     rates = np.polyfit(times[fit], np.log(mode_amplitudes[fit]), 1)[0]
     ax.scatter(k, rates, marker="x", label=method)
 

@@ -61,7 +61,7 @@ The complex Ginzburg-Landau equation (CGLE) used in this report is given by:
 \begin{equation}
   \boxed{\partial_tA=A+(1+i\alpha)\nabla^2A-(1+i\beta)|A|^2A}
 \end{equation}
-where $\alpha$ and $\beta$ are two real parameters.\\
+where $A$ is a complex amplitude field, while $\alpha$ and $\beta$ are two real parameters.\\
 
 The main objective of this project is to reconstruct the phase diagram
 established by Chaté and Manneville~\cite{chate1996}, identifying the
@@ -113,13 +113,13 @@ discretized using $N\times N$ grid points:
 \begin{equation*}
     t_n=n\Delta t,
     \qquad
-    x_j=j\Delta x,
+    x_i=i\Delta x,
     \qquad
-    y_l=l\Delta y,
+    y_j=j\Delta y,
     \qquad
     \Delta x=\Delta y=\frac{L}{N},
 \end{equation*}
-where $j,l=0,\dots,N-1$. Because of the periodic boundary
+where $i,j=0,\dots,N-1$. Because of the periodic boundary
 conditions, the points $x=L$ and $y=L$ are excluded from the grid.\\
 
 The Fourier basis is naturally suited to the periodic boundary conditions considered in this project.
@@ -129,30 +129,29 @@ Applying the Fourier transform to (1) gives
     =(1-(1+i\alpha)|k|^2)\widehat{A}
     -\mathcal{F}\left[(1+i\beta)|A|^2A\right],
 \end{equation}
-where $\mathcal{F}$ denotes the spatial Fourier transform.\\
+where $\mathcal{F}$ denotes the spatial Fourier transform and i is now the imaginary unit.\\
 
 This decomposition into two terms -- one linear and one nonlinear --
 allows us to treat them separately. The linear term is computed
 in Fourier space, where the Laplacian becomes a simple multiplication
-by $-|k|^2$, while the nonlinear term is evaluated in
-physical space to avoid convolution products.\\
+by $-|k|^2$, while the nonlinear term is evaluated in physical space.\\
 
 We introduce the following notations:
 \begin{equation*}
     \mathcal{L}_k=1-(1+i\alpha)|k|^2,
     \qquad
-    \mathcal{N}(A)=-(1+i\beta)|A|^2A.
+    \mathcal{N}(A)=-(1+i\beta)|A|^2A
 \end{equation*}
 
 The equation then reads
 \begin{equation}
     \partial_t\widehat{A}
     =\mathcal{L}_{k}\widehat{A}
-    +\widehat{\mathcal{N}}(A).
+    +\widehat{\mathcal{N}}(A)
     \label{eq:fourier_cgle}
 \end{equation}
 
-A time-stepping scheme is required to account for the evolution of the nonlinear term $N$.
+Next, A time-stepping scheme is required to account for the evolution of the nonlinear term $N$.
 Multiplying the equation~\eqref{eq:fourier_cgle} by the integrating factor
 $e^{-\mathcal{L}_{k}t}$ gives
 \begin{equation}
@@ -160,10 +159,10 @@ $e^{-\mathcal{L}_{k}t}$ gives
         e^{-\mathcal{L}_{k}t}\widehat{A}
     \right)
     =e^{-\mathcal{L}_{k}t}
-    \widehat{\mathcal{N}}(A).
+    \widehat{\mathcal{N}}(A)
 \end{equation}
 
-Assuming that the nonlinear term $\mathcal{N}(A)$ remains constant
+Finally, by assuming that the nonlinear term $\mathcal{N}(A)$ remains constant
 over one time step, we integrate between $t_n$ and
 $t_{n+1}=t_n+\Delta t$:
 \begin{equation}
@@ -176,8 +175,9 @@ $t_{n+1}=t_n+\Delta t$:
     }
 \end{equation}
 
-When $\mathcal{L}_k=0$, the fraction is replaced by its limit
-$\Delta t$.
+This last equation allows for the implementation of a class that computes
+the evolution of the solution step by step. When $\mathcal{L}_k=0$,
+the fraction is replaced by its limit $\Delta t$.
 
 \subsection{Crank-Nicolson method}
 
@@ -185,9 +185,10 @@ $\Delta t$.
 
 \subsection{Comparison between these methods}
 
+\subsubsection*{Comparison on an example case}
+
 The following figure shows the results of the simulation with $\alpha=-3.5$ and
-$\beta=-0.44$ with both methods. As for in most of the the phase space, the behaviour
-of the simulation is essentially the same between methods.
+$\beta=-0.44$ with both methods. The behaviour of the simulation is essentially the same between methods.
 \begin{figure}[H]
     \centering
     \begin{subfigure}{\textwidth}
@@ -210,74 +211,63 @@ of the simulation is essentially the same between methods.
     \label{fig:comparison_Am3.5_Bm0.44}
 \end{figure}
 
-\subsubsection{Validation with the Benjamin-Feir instability}
+\subsubsection*{Validation with the Benjamin-Feir instability}
 
-The Benjamin--Feir instability occurs when
-$1+\alpha\beta<0$.\\
-
-To validate our numerical solvers, the linear
-stability of the spatially homogeneous solution of the CGLE is studied
+\paragraph{}The Benjamin--Feir instability occurs when
+$1+\alpha\beta<0$. In order to validate our numerical solvers, the
+growth rate of the Benjamin--Feir instability of plane waves is studied
 following the analysis presented in~\cite[Sec.~II.D]{aranson2002}.\\
 
-Taking $\mathbf{Q}=0$ in Eq.~(17) of~\cite{aranson2002}
+Taking $Q=0$ and $\phi=0$ in Eq.~(17) of~\cite{aranson2002}
 gives the homogeneous solution
+\begin{equation*}
+    A_0(t)=e^{-i\beta t}
+\end{equation*}
+
+Similarly, taking $\mathbf{Q}=0$ in their equation for the growth rate (Eq.~(19)), we obtain
+\begin{equation*}
+    \lambda^2 + 2(1+k^2)\lambda +(1+\alpha^2)k^4+2(1+\alpha\beta)k^2=0
+    \label{eq:BF_growth_poly}
+\end{equation*}
+
+Therefore
 \begin{equation}
-    A_0(t)=e^{-i\beta t}.
+    \lambda_{\pm} = -(1+k^2) \pm \sqrt{1-2\alpha\beta k^2-\alpha^2 k^4}
+    \label{eq:BF_growth_rate}
 \end{equation}
 
-Similarly, taking $\mathbf{Q}=0$ in their dispersion relation
-(Eq.~(19)), we obtain
+When $1+\alpha\beta<0$, $\lambda_+$ is strictly positive for wave numbers satisfying
 \begin{equation}
-    \sigma_{\pm}(k)=-1-k^2
-    \pm\sqrt{1-2\alpha\beta k^2-\alpha^2 k^4}.
-    \label{eq:BF_dispersion}
+    0<k<k_c,
+    \qquad
+    k_c=\sqrt{\frac{-2(1+\alpha\beta)}{1+\alpha^2}}
 \end{equation}
+For this reason, these modes are expected to grow exponentially in the linear regime.
+Next, in order to measure their growth rates numerically, small amplitude and phase perturbations
+are introduced, denoted by $r$ and $\phi$. They are generated randomly at each point of the grid.
+\begin{equation*}
+    A(x,y,t)=(1+r)e^{i(-\beta t+\phi)}
+\end{equation*}
 
-The modes satisfying
-$0<k<k_c$ are unstable, where
-\begin{equation}
-    k_c=\sqrt{\frac{-2(1+\alpha\beta)}{1+\alpha^2}}.
-\end{equation}
+Both numerical solvers are tested with $\alpha=2$, $\beta=-1.33$, $L=100$, $N=128$ and $\Delta t=0.01$.
+This verifies the Benjamin-Feir criterium, with $1+\alpha\beta=-1.66$.\\
 
-We introduce small amplitude and phase perturbations around
-the homogeneous solution:
-\begin{equation}
-    A(x,y,t)=(1+r(x,t))e^{i(-\beta t+\phi(x,t))}.
-\end{equation}
+During a short transition, the contribution associated with $\lambda_-$ decays exponentially.
+The evolution of the unstable modes is then dominated by $\lambda_+$, until the nonlinear effects
+become significant. The most exploitable phase is the second one, during which $\lambda_+$ can be estimated.
 
-To excite only the unstable branch, the initial perturbations are chosen along
-the corresponding eigenvectors:
-\begin{equation}
-    \begin{aligned}
-        \phi(x,0)&=\varepsilon
-        \sum_{0<k_m<k_c}\cos(k_m x),\\
-        r(x,0)&=\varepsilon
-        \sum_{0<k_m<k_c}
-        \frac{\alpha k_m^2}{\sigma_+(k_m)+2+k_m^2}
-        \cos(k_m x),
-    \end{aligned}
-\end{equation}
-where $k_m=2\pi m/L$ and $\varepsilon=10^{-5}$.
-
-Both solvers propagate this initial condition with
-$\alpha=2$, $\beta=-1.33$, $L=100$, $N=64$ and
-$\Delta t=0.01$.
-
-Following Eq.~(18) of~\cite{aranson2002} with $\mathbf{Q}=0$,
-we remove the phase rotation to extract the phase perturbation:
-\begin{equation}
-    \phi(\mathbf{x},t)
-    =\arg\left(A(\mathbf{x},t)e^{i\beta t}\right).
-\end{equation}
-
-In the linear regime, each unstable Fourier mode evolves as
-\begin{equation}
-    |\widehat{\phi}_k(t)|
-    \propto e^{\sigma_+(k)t}.
-\end{equation}
-
-The numerical growth rates are obtained by linear regression
-of $\ln|\widehat{\phi}_k(t)|$ over the time interval $t\in[2,15]$.
+To measure these growth rates, the phase perturbation is extracted from the numerical solution
+given by each solver:
+\begin{equation*}
+    \phi(x,y,t)=\arg\left(A(x,y,t)e^{i\beta t}\right).
+\end{equation*}
+A two-dimensional Fourier transform is then applied to this field.
+During the linear growth regime, each unstable Fourier mode satisfies
+\begin{equation*}
+    |\widehat{\phi}_{k}(t)|\propto e^{\lambda_+(|\mathbf{k}|)t}.
+\end{equation*}
+The growth rates are therefore obtained by linear regression of $\ln|\widehat{\phi}_{k}(t)|$
+over the time interval $t\in[5,15]$ (chosen to fit the second phase of the simulation discussed earlier).
 
 \begin{figure}[htbp]
     \centering
@@ -371,7 +361,7 @@ The result of this exploration is shown in the following figure:
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{../figures/Phase_Analysis_long.png}
+  \includegraphics[width=\textwidth]{../figures/Phase_Analysis_17h.png}
   \caption{The dotted blue line corresponds to the Benjamin-Feir criterium.}
   \label{fig:Phase_Analysis_long}
 \end{figure}
