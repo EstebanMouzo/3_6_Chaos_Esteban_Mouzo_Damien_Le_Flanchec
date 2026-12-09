@@ -181,9 +181,49 @@ the fraction is replaced by its limit $\Delta t$.
 
 \subsection{Crank-Nicolson method}
 
+We adapt the 1D Crank Nicolson method to the 2D problem by using the alternating direction implicit method - ADI.
+The grid is discretised in the same manner as in the Pseudo Spectral method, while every time step is further split into two.
+The solver alternatingly solves for every $n$-th time step:
+\begin{equation}
+    (1 + \alpha i)\frac{\Delta x^{2}}(-u_{i-1,j}^{n+1\frac{2}} + 2u_{i,j}^{n+1\frac{2}} -u_{i+1,j}^{n+1\frac{2}})
+    +(-1\frac{2}+2\frac{\Delta t})u_{i,j}^{n+1\frac{2}}
+    =(1 + \alpha i)\frac{\Delta x^{2}}(u_{i-1,j}^{n} - 2u_{i,j}^{n} +u_{i+1,j}^{n})
+    +(1\frac{2}+2\frac{\Delta t})u_{i,j}^{n} -(1 + \beta i)|u_{i,j}^{n}|^{2}*u_{i,j}^{n}
+\end{equation}
+which is the i-axis sweep for every $j \in [1;N]$ then
+\begin{equation}
+    (1 + \alpha i)\frac{\Delta y^{2}}(-u_{i,j-1}^{n+1} + 2u_{i,j}^{n+1} -u_{i,j+1}^{n+1})
+    +(-1\frac{2}+2\frac{\Delta t})u_{i,j}^{n+1}
+    =(1 + \alpha i)\frac{\Delta y^{2}}(u_{i,j-1}^{n+1\frac{2}} - 2u_{i,j}^{n+1\frac{2}} +u_{i,j+1}^{n+1\frac{2}})
+    +(1\frac{2}+2\frac{\Delta t})u_{i,j}^{n+1\frac{2}} -(1 + \beta i)|u_{i,j}^{n+1\frac{2}}|^{2}*u_{i,j}^{n+1\frac{2}}
+\end{equation}
+which is the j-axis sweep for every $i \in [1;N]$.
+
+These equations can be rewritten in matricial form as linear equations in $u_{n+1\frac{2}}$ and $u_{n+1}$.
+The right hand side terms can be written as a linear term in $u_n$ (resp $u_{n+1\frac{2}}$) plus a cubic non linear term.
+\begin{equation}
+    Au_{.,j}^{n+1\frac{2}} = Bu_{.,j}^{n} + f(u_{.,j}^{n})
+\end{equation}
+and
+\begin{equation}
+    Au_{i,.}^{n+1} = Bu_{i,.}^{n+1\frac{2}} + f(u_{i,.}^{n+1\frac{2}})
+\end{equation}
+
+This system can easily be solved with a dense matrix solver, while being extremely unoptimal.
+In fact, due to the operator splitting, each equation is an implicit equation in the value of $u_{i,j}$ and two of its closest neighbors.
+We thus implement two different solving methods.
+
+The first one is based on Scipy's tridiagonal solver and is tailored for cases with boundary conditions,
+either Neumann or Dirichlet conditions.
+This method works by implementing the boundary conditions directly by modifying the matrices and the source term which keeps the tridiagonal structure. It is equivalent to a ghost cell implementation that does not involve explicitly saving them in modified-lengths arrays. The disadvantage is that as such, periodic boundary conditions can not be implemented as such as it would break tridiagonality, and Scipy solver did not take into account periodicity.
+
+The second method is based on Scipy's Toeplitz solver -a Toeplitz matrix is a matrix with constant diagonals- and is designed to manage periodic boundary conditions by adding the upper diagonal term to the bottom left corner and the lower diagonal term to the upper right corner.
 
 
 \subsection{Comparison between these methods}
+The main differences between those numerical methods are computational speed and stability.
+On a simple benchmark (x_min, x_max, n_points = 0.0, 100.0, 256, t_max = 50, dt = 0.05), the Fourier solver outperforms the Crank Nicolson solvers as it runs in 9.4s, while the tridiagonal solver runs in 22.4s (2,4 times slower). The other Crank Nicolson solvers are tremendously slower: the Toeplitz solver runs in 5min 25s so 34,6 times slower than the Fourier, while the dense solver runs in more than an hour ((>380 times slower))
+However all Crank Nicolson solvers could potentially be parallelised for improved performance - depending on scipy solvers' own optimisation, though such feature has not been implemented in the last iterations.
 
 \subsubsection*{Comparison on an example case}
 
