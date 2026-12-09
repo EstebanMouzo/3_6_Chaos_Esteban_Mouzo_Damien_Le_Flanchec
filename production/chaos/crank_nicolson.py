@@ -67,11 +67,11 @@ class CrankNicolson:
         lapcoef = (1 + 1j * alpha)/(self.dx**2) ### implicitly considers the grid is square
         match method:
             case "dense":
-                A = periodic_tridiagonal(-lapcoef, 2*lapcoef + 2/dt, -lapcoef)
-                B = periodic_tridiagonal(lapcoef, -2*lapcoef + 1 + 2/dt, lapcoef)
+                A = periodic_tridiagonal(-lapcoef, 2*lapcoef - 1/2 + 2/dt, -lapcoef)
+                B = periodic_tridiagonal(lapcoef, -2*lapcoef + 1/2 + 2/dt, lapcoef)
             case "toeplitz":
-                A = Toeplitz_tridiagonal(2*lapcoef + 2/dt, -lapcoef)
-                B = Toeplitz_tridiagonal(-2*lapcoef + 1 + 2/dt, lapcoef)
+                A = Toeplitz_tridiagonal(2*lapcoef - 1/2 + 2/dt, -lapcoef)
+                B = Toeplitz_tridiagonal(-2*lapcoef + 1/2 + 2/dt, lapcoef)
 
         return A, B
 

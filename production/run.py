@@ -88,8 +88,8 @@ k = 2*np.pi*modes/L                                 # actual modes
 sigma = -1 - k**2 + np.sqrt(1 - 2*alpha*beta*k**2 - alpha**2*k**4)
 
 # Random amplitude and phase perturbations around the homogeneous solution
-r = epsilon * rng.standard_normal(n_points, n_points)
-phi = epsilon * rng.standard_normal(n_points, n_points)
+r = epsilon * rng.standard_normal((n_points, n_points))
+phi = epsilon * rng.standard_normal((n_points, n_points))
 # Perturbed initial condition
 IC = (1 + r) * np.exp(1j * phi)
 
