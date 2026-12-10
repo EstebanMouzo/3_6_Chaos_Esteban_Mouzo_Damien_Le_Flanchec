@@ -179,34 +179,35 @@ This last equation allows for the implementation of a class that computes
 the evolution of the solution step by step. When $\mathcal{L}_k=0$,
 the fraction is replaced by its limit $\Delta t$.
 
+
 \subsection{Crank-Nicolson method}
 
 We adapt the 1D Crank Nicolson method to the 2D problem by using the alternating direction implicit method - ADI.
 The grid is discretised in the same manner as in the Pseudo Spectral method, while every time step is further split into two.
-The solver alternatingly solves for every $n$-th time step:
+The solver alternatingly solves for every $n$-th time step two sets of equations.
+Noting $\delta_p u_{i,j}=u_{i,j - e_p} - 2u_{i,j} +u_{i,j + e_p}$ where $p=x,y$ and $e_x=(1,0)$, $e_y=(0,1)$, we have the i-axis sweep for every $j \in [1;N]$:
 \begin{equation}
-    \frac{(1 + \alpha i)}{\Delta x^{2}}(-u_{i-1,j}^{n+\frac{1}{2}} + 2u_{i,j}^{n+\frac{1}{2}} -u_{i+1,j}^{n+\frac{1}{2}})
-    +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{n+\frac{1}{2}}
-    =\frac{(1 + \alpha i)}{\Delta x^{2}}(u_{i-1,j}^{n} - 2u_{i,j}^{n} +u_{i+1,j}^{n})
+    -\frac{(1 + \alpha i)}{\Delta x^{2}}\delta_x u_{i,j}^{\frac{n+1}{2}}
+    +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{\frac{n+1}{2}}
+    =\frac{(1 + \alpha i)}{\Delta x^{2}}\delta_x u_{i,j}^{n}
     +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{n} -(1 + \beta i)|u_{i,j}^{n}|^{2}*u_{i,j}^{n}
 \end{equation}
-which is the i-axis sweep for every $j \in [1;N]$ then
+and the j-axis sweep for every $i \in [1;N]$.
 \begin{equation}
-    \frac{(1 + \alpha i)}{\Delta y^{2}}(-u_{i,j-1}^{n+1} + 2u_{i,j}^{n+1} -u_{i,j+1}^{n+1})
+    -\frac{(1 + \alpha i)}{\Delta y^{2}}\delta_y u_{i,j}^{n+1}
     +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{n+1}
-    =\frac{(1 + \alpha i)}{\Delta y^{2}}(u_{i,j-1}^{n+\frac{1}{2}} - 2u_{i,j}^{n+\frac{1}{2}} +u_{i,j+1}^{n+\frac{1}{2}})
-    +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{n+\frac{1}{2}} -(1 + \beta i)|u_{i,j}^{n+\frac{1}{2}}|^{2}*u_{i,j}^{n+\frac{1}{2}}
+    =\frac{(1 + \alpha i)}{\Delta y^{2}}\delta_y u_{i,j}^{\frac{n+1}{2}}
+    +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{\frac{n+1}{2}} -(1 + \beta i)|u_{i,j}^{\frac{n+1}{2}}|^{2}*u_{i,j}^{\frac{n+1}{2}}
 \end{equation}
-which is the j-axis sweep for every $i \in [1;N]$.
 
-These equations can be rewritten in matricial form as linear equations in $u_{n+\frac{2}{2}}$ and $u_{n+1}$.
-The right hand side terms can be written as a linear term in $u_n$ (resp $u_{n+\frac{1}{2}}$) plus a cubic non linear term.
+These equations can be rewritten in matricial form as linear equations in $u_{n+1\frac{2}}$ and $u_{n+1}$.
+The right hand side terms can be written as a linear term in $u_n$ (resp $u_{n+1\frac{2}}$) plus a cubic non linear term.
 \begin{equation}
-    Au_{.,j}^{n+\frac{1}{2}} = Bu_{.,j}^{n} + f(u_{.,j}^{n})
+    Au_{.,j}^{\frac{n+1}{2}} = Bu_{.,j}^{n} + f(u_{.,j}^{n})
 \end{equation}
 and
 \begin{equation}
-    Au_{i,.}^{n+1} = Bu_{i,.}^{n+\frac{1}{2}} + f(u_{i,.}^{n+\frac{1}{2}})
+    Au_{i,.}^{n+1} = Bu_{i,.}^{\frac{n+1}{2}} + f(u_{i,.}^{\frac{n+1}{2}})
 \end{equation}
 
 This system can easily be solved with a dense matrix solver, while being extremely unoptimal.
@@ -223,10 +224,11 @@ The second method is based on Scipy's Toeplitz solver -a Toeplitz matrix is a ma
 \subsection{Comparison between these methods}
 The main differences between those numerical methods are computational speed and stability.
 
-On a simple benchmark ($x_{\min}=0$, $x_{\max}=100$, $N=256$, $t_{\max}=50$, $\Delta t=0.05$),, the Fourier solver outperforms the Crank Nicolson solvers as it runs in 9.4s, while the tridiagonal solver runs in 22.4s (2,4 times slower). The other Crank Nicolson solvers are tremendously slower: the Toeplitz solver runs in 5min 25s so 34,6 times slower than the Fourier, while the dense solver runs in more than an hour (>380 times slower).
+On a simple benchmark ($x_{\min}=0$, $x_{\max}=100$, $N=256$, $t_{\max}=50$, $\Delta t=0.05$), the Fourier solver outperforms the Crank Nicolson solvers as it runs in 9.4s, while the tridiagonal solver runs in 22.4s (2,4 times slower). The other Crank Nicolson solvers are tremendously slower: the Toeplitz solver runs in 5min 25s so 34,6 times slower than the Fourier, while the dense solver runs in more than an hour (>380 times slower).
 However all Crank Nicolson solvers could potentially be parallelised for improved performance - depending on scipy solvers' own optimisation, though such feature has not been implemented in the last iterations.
 
-Stability wise, based on experimental observations, the Fourier solvers breaks down for $\beta < \beta_{threshold(\Delta t)^{Fourier}}$, for example with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the simulation fails - numerical overflow while calculating the non linear term - while with $dt=0.005$ (arbitrarily lower enough $dt$) the simulation completes. The same properties can be observed for the Crank Nicolson solvers, but interestingly they have a different threshold $\beta_{threshold(\Delta t)^{CN}}< \beta_{threshold(\Delta t)^{Fourier}}$. So, with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the Crank Nicolson solver completes but breaks down for $\beta = -6$. This is probably due to the time splitting happening in each Crank Nicolson iteration. These breakdowns will be visible on the phase analysis diagram \ref{fig:Phase_Analysis_long}
+Stability wise, based on experimental observations, the Fourier solvers breaks down for $\beta < \beta_{threshold(\Delta t)}^{Fourier}$, for example with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the simulation fails - numerical overflow while calculating the non linear term - while with $dt=0.005$ (arbitrarily lower enough $dt$) the simulation completes. The same properties can be observed for the Crank Nicolson solvers, but interestingly they have a different threshold $\beta_{threshold(\Delta t)}^{CN}< \beta_{threshold(\Delta t)}^{Fourier}$. So, with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the Crank Nicolson solver completes but breaks down for $\beta = -6$. This is probably due to the time splitting happening in each Crank Nicolson iteration. These breakdowns will be visible on the phase analysis diagram \ref{fig:Phase_Analysis_long}
+
 
 
 \subsubsection*{Comparison on an example case}
