@@ -60,7 +60,7 @@ make test                   # run the unit tests
 make run                    # computes the simulations needed for the report (20-30 min)
 make plots                  # run plots
 make animations             # run animations (takes longer than plots)
-make Benjamin-Feir          # run the Benjamin-Feir analysis from run
+make Benjamin_Feir          # run the Benjamin-Feir analysis from run
 make report                 # compile report/chaos.pdf
 make custom                 # computes a custom simulation
 ```
