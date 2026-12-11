@@ -6,7 +6,7 @@ The solutions are loaded from the analysis directory.
 The figures are saved in the figures directory.
 """
 
-from production import chaos
+import chaos
 import numpy as np
 from pathlib import Path
 

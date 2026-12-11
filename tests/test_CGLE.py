@@ -1,5 +1,5 @@
 import numpy as np
-from production import chaos
+import chaos
 
 def test_nothing():
     assert True
