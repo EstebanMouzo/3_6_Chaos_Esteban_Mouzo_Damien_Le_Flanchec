@@ -48,8 +48,6 @@ uv sync
 With plain `pip`, create a virtual environment and run `pip install -e .`
 followed by `pip install pytest ruff jupyterlab`.
 
-...
-
 ## Usage
 
 All the necessary figures for the report can be recreated with make all, with the exception of Phase_Analysis_4h.png, which can only be redone in the Fourier notebook. This is beacause this particular figure takes several hours to be completed. (With bad parameters, it can take -- we know this by experience -- more than seventeen hours).
