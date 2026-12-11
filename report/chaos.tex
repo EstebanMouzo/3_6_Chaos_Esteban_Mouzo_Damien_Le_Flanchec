@@ -154,13 +154,13 @@ The equation then reads
 Next, A time-stepping scheme is required to account for the evolution of the nonlinear term $N$.
 Multiplying the equation~\eqref{eq:fourier_cgle} by the integrating factor
 $e^{-\mathcal{L}_{k}t}$ gives
-\begin{equation}
+\begin{equation*}
     \partial_t\left(
         e^{-\mathcal{L}_{k}t}\widehat{A}
     \right)
     =e^{-\mathcal{L}_{k}t}
     \widehat{\mathcal{N}}(A)
-\end{equation}
+\end{equation*}
 
 Finally, by assuming that the nonlinear term $\mathcal{N}(A)$ remains constant
 over one time step, we integrate between $t_n$ and
@@ -183,9 +183,10 @@ the fraction is replaced by its limit $\Delta t$.
 \subsection{Crank-Nicolson method}
 
 We adapt the 1D Crank Nicolson method to the 2D problem by using the alternating direction implicit method - ADI.
-The grid is discretised in the same manner as in the Pseudo Spectral method, while every time step is further split into two.
+The grid is discretised in the same manner as in the Pseudo Spectral method, while every time step is further split into two.\\
+
 The solver alternatingly solves for every $n$-th time step two sets of equations.
-Noting $\delta_p u_{i,j}=u_{i,j - e_p} - 2u_{i,j} +u_{i,j + e_p}$ where $p=x,y$ and $e_x=(1,0)$, $e_y=(0,1)$, we have the i-axis sweep for every $j \in [1;N]$:
+Noting $\delta_p u_{i,j}=u_{i,j - e_p} - 2u_{i,j} +u_{i,j + e_p}$, where $p=x,y$ and $e_x=(1,0)$, $e_y=(0,1)$, we have the i-axis sweep for every $j \in [1;N]$:
 \begin{equation}
     -\frac{(1 + \alpha i)}{\Delta x^{2}}\delta_x u_{i,j}^{\frac{n+1}{2}}
     +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{\frac{n+1}{2}}
@@ -200,41 +201,86 @@ and the j-axis sweep for every $i \in [1;N]$.
     +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{\frac{n+1}{2}} -(1 + \beta i)|u_{i,j}^{\frac{n+1}{2}}|^{2}*u_{i,j}^{\frac{n+1}{2}}
 \end{equation}
 
-These equations can be rewritten in matricial form as linear equations in $u_{n+1\frac{2}}$ and $u_{n+1}$.
-The right hand side terms can be written as a linear term in $u_n$ (resp $u_{n+1\frac{2}}$) plus a cubic non linear term.
+\\
+
+These equations can be rewritten in matricial form as linear equations in $u_{n+frac{1}{2}}$ and $u_{n+1}$.
+The right hand side terms can be written as a linear term in $u_n$ (resp $u_{n+\frac{1}{2}}$) plus a cubic nonlinear term.
 \begin{equation}
-    Au_{.,j}^{\frac{n+1}{2}} = Bu_{.,j}^{n} + f(u_{.,j}^{n})
+    Au_{.,j}^{n+\frac{1}{2}} = Bu_{.,j}^{n} + f(u_{.,j}^{n})
 \end{equation}
 and
 \begin{equation}
-    Au_{i,.}^{n+1} = Bu_{i,.}^{\frac{n+1}{2}} + f(u_{i,.}^{\frac{n+1}{2}})
+    Au_{i,.}^{n+1} = Bu_{i,.}^{n+\frac{1}{2}} + f(u_{i,.}^{n+\frac{1}{2}})
 \end{equation}
 
-This system can easily be solved with a dense matrix solver, while being extremely unoptimal.
+This system can easily be solved with a dense matrix solver, although it is extremely unoptimal.
 In fact, due to the operator splitting, each equation is an implicit equation in the value of $u_{i,j}$ and two of its closest neighbors.
-We thus implement two different solving methods.
+In addition to the first "dense" Crank-Nicolson method, we thus implement another set of two
+different solving methods inside the Crank-Nicolson solver.\\
 
-The first one is based on Scipy's tridiagonal solver and is tailored for cases with boundary conditions,
+The first method is based on Scipy's tridiagonal solver and is tailored for cases with boundary conditions:
 either Neumann or Dirichlet conditions.
-This method works by implementing the boundary conditions directly by modifying the matrices and the source term which keeps the tridiagonal structure. It is equivalent to a ghost cell implementation that does not involve explicitly saving them in modified-lengths arrays. The disadvantage is that as such, periodic boundary conditions can not be implemented as such as it would break tridiagonality, and Scipy solver did not take into account periodicity.
+This method works by implementing the boundary conditions directly. This is done by modifying the matrices
+and the source term which keeps the tridiagonal structure. It is equivalent to a ghost cell implementation that does not involve
+explicitly saving them in modified-lengths arrays. The disadvantage is that periodic boundary conditions
+cannot be implemented because it would break tridiagonality. In other words, this specific Scipy solver
+wasn't build to take periodicity into account.\\
 
-The second method is based on Scipy's Toeplitz solver -a Toeplitz matrix is a matrix with constant diagonals- and is designed to manage periodic boundary conditions by adding the upper diagonal term to the bottom left corner and the lower diagonal term to the upper right corner.
-
+The second method is based on Scipy's Toeplitz solver. A Toeplitz matrix is a matrix with constant
+diagonals. Contrary to the previous tridiagonal solver, the Toeplitz solver is designed to manage
+periodic boundary conditions by adding the upper diagonal term
+to the bottom left corner and the lower diagonal term to the upper right corner. It is thus much more adequate
+for our study. The figures included in this report and affiliated with our Crank-Nicolson method were generated
+with the Toeplitz solver.
 
 \subsection{Comparison between these methods}
-The main differences between those numerical methods are computational speed and stability.
 
-On a simple benchmark ($x_{\min}=0$, $x_{\max}=100$, $N=256$, $t_{\max}=50$, $\Delta t=0.05$), the Fourier solver outperforms the Crank Nicolson solvers as it runs in 9.4s, while the tridiagonal solver runs in 22.4s (2,4 times slower). The other Crank Nicolson solvers are tremendously slower: the Toeplitz solver runs in 5min 25s so 34,6 times slower than the Fourier, while the dense solver runs in more than an hour (>380 times slower).
-However all Crank Nicolson solvers could potentially be parallelised for improved performance - depending on scipy solvers' own optimisation, though such feature has not been implemented in the last iterations.
+\subsubsection*{Speed and stability}
+The main differences between those numerical methods are computational speed and stability.\\
 
-Stability wise, based on experimental observations, the Fourier solvers breaks down for $\beta < \beta_{threshold(\Delta t)}^{Fourier}$, for example with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the simulation fails - numerical overflow while calculating the non linear term - while with $dt=0.005$ (arbitrarily lower enough $dt$) the simulation completes. The same properties can be observed for the Crank Nicolson solvers, but interestingly they have a different threshold $\beta_{threshold(\Delta t)}^{CN}< \beta_{threshold(\Delta t)}^{Fourier}$. So, with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the Crank Nicolson solver completes but breaks down for $\beta = -6$. This is probably due to the time splitting happening in each Crank Nicolson iteration. These breakdowns will be visible on the phase analysis diagram \ref{fig:Phase_Analysis_long}
+On a simple benchmark ($x_{\min}=0$, $x_{\max}=100$, $N=256$, $t_{\max}=50$, $\Delta t=0.05$),
+the Fourier solver outperforms the Crank Nicolson solvers as it runs in 9.4s, while the tridiagonal
+solver runs in 22.4s (2,4 times slower). The other Crank Nicolson solvers are tremendously slower:
+the Toeplitz solver runs in 5min 25s so 34,6 times slower than the Fourier, while the dense solver
+runs in more than an hour (>380 times slower).
+However all Crank Nicolson solvers could potentially be parallelised for improved performance
+- depending on scipy solvers' own optimisation, though such feature has not been implemented
+here.\\
 
+Stability wise, based on experimental observations, the Fourier solvers breaks down for
+\begin{equation*}
+\beta < \beta_{threshold(\Delta t)}^{Fourier}
+\end{equation*}
+\\
+For example with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the simulation fails -- numerical overflow while calculating the non
+linear term -- while with $dt=0.005$ (arbitrarily lower enough $dt$) the simulation completes. This limit
+on the absolute value on beta comes from the scheme introduced in the pseudo-spectral solver and was
+a theoretically expected behaviour.
 
+The same properties can be observed for the Crank Nicolson solvers, but interestingly they have
+a different threshold
+\begin{equation*}
+\beta_{threshold(\Delta t)}^{CN}< \beta_{threshold(\Delta t)}^{Fourier}
+\end{equation*}
+\\
+So, with $\beta = -5$, $\alpha = 0$, $dt=0.05$, the Crank Nicolson solver completes but breaks down
+for $\beta = -6$. This is probably due to the time splitting happening in each Crank Nicolson iteration.
+These breakdowns will be visible on the phase analysis diagram (figure \ref{fig:Phase_Analysis_long}).\\
+In any case, this shows a first possible boon of using the Crank-Nicolson method instead of the
+pseudo-spectral method.
 
 \subsubsection*{Comparison on an example case}
 
-The following figure shows the results of the simulation with $\alpha=-3.5$ and
-$\beta=-0.44$ with both methods. The behaviour of the simulation is essentially the same between methods.
+In this section, both types of solvers are tested on an example case in order to check that the simulation
+behaves in the same way in both cases.\\
+The following figures show the results of the simulation with $\alpha=-3.5$ and
+$\beta=-0.44$ with the pseudo-spectral method and the Crank-Nicolson "Toeplitz" method. Unless stated otherwise,
+the simulations presented in this report were done using a random initial consition inside the unitary disk
+of the complex plane.\\
+
+In order to give an idea of time evolution on a fixed report, the phase and amplitude inside the whole 2D domain
+are shown as they are at 5 different time instants of the simulation. The same type of representation is used
+throughout this paper.
 \begin{figure}[H]
     \centering
     \begin{subfigure}{\textwidth}
@@ -253,14 +299,19 @@ $\beta=-0.44$ with both methods. The behaviour of the simulation is essentially 
         \label{fig:states_CN_Am3.5_Bm0.44}
     \end{subfigure}
     \caption{Comparison of the two numerical methods for
-    $\alpha=-3.5$ and $\beta=-0.44$..}
+    $\alpha=-3.5$ and $\beta=-0.44$ and random initial consitions.}
     \label{fig:comparison_Am3.5_Bm0.44}
 \end{figure}
+
+The specific type of behaviour illustrated by the $(\alpha, \beta)$ couple is called defect turbulence and
+will the explained shortly. For now, let us observe that with the exception of the position of the defects
+(i.e. the blue dots where the amplitude vanishes), the simulations show the same behaviour. The transition
+times of establishment of this regime from the random initial condition are also essentialy the same (<50 here).
 
 \subsubsection*{Validation with the Benjamin-Feir instability}
 
 \paragraph{}The Benjamin--Feir instability occurs when
-$1+\alpha\beta<0$. In order to validate our numerical solvers, the
+$1+\alpha\beta<0$. In order to validate our numerical solvers in a convincing way, the
 growth rate of the Benjamin--Feir instability of plane waves is studied
 following the analysis presented in~\cite[Sec.~II.D]{aranson2002}.\\
 
@@ -300,7 +351,7 @@ These otherwise arbitrary parameters verify the Benjamin-Feir criterium, with $1
 
 During a short transition, the contribution associated with $\lambda_-$ decays exponentially.
 The evolution of the unstable modes is then dominated by $\lambda_+$, until the nonlinear effects
-become significant. The most exploitable phase is the second one, during which $\lambda_+$ can be estimated.
+become significant. The most exploitable phase is the second one, during which $\lambda_+$ can be estimated.\\
 
 To measure these growth rates, the phase perturbation is extracted from the numerical solution
 given by each solver:
@@ -319,39 +370,31 @@ over the time interval $t\in[5,15]$ (chosen to fit the second phase of the simul
     \centering
     \includegraphics[width=0.8\textwidth]
     {../figures/Benjamin_Feir.png}
-    \caption{Comparison of the analytical and numerical
-    growth rates of the Benjamin--Feir instability for
-    $\alpha=2$ and $\beta=-1.33$.}
+    \caption{Comparison of the analytical and numerical growth rates of the Benjamin--Feir instability for
+    $\alpha=2$ and $\beta=-1.33$. SP stands for the pseudo-spectral method and CN stands for the Crank-Nicolson
+    method.}
     \label{fig:BF_validation}
 \end{figure}
 
+
+\paragraph{}To conclude this section, the graph above brings evidence for the accuracy of both solvers, allowing us
+to proceed with the study of the phase space. It also brings some limitation to that accuracy, with the
+theoretical and numerical values of growth rates getting farther from each other as the wavenumber increases.
+Finally, this figure also brings up a last point of comparison between the two types of solvers, although it
+is not enough to distinguish an optimal option.
+
+\newpage
+
 \section{Various cases of the CGLE}
 
-The following figures are made with the Pseudo-Spectral method because experience has shown that it is
-faster in the perimeter of our study. The previous section has shown that the same analysis with the
-Crank-Nicolson method should provide essentially the same results.
-
-\subsection{Phase Turbulence}
-
-Phase turbulence can happen in a relatively small portion of phase space, adjecent to the BF line.
-It is characterized by the absence of defects, meaning that the amplitude is nonzero on the totality of
-the domain.\\
-
-In addition, phase turbulence is a good example of behaviour that is dependant on the initial condition.
-The following figure was obtained using a uniform initial equal to one, with a small phase eprturbation.
-The same simulation made with the same random initial condition centered around zero as the other simulations
-could have led to defect turbulence.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap2.0_Bm0.7.png}
-  \caption{The amplitude is nowhere close to zero (there are no defects), and a cellular structure varies other time.}
-  \label{fig:states_Am3.5_Bm0.44}
-\end{figure}
+In this section, an exploration of the rich and easthetically impressive behaviours allowed by the CGLE in 2D is undertaken.\\
+The following figures are made with the Pseudo-Spectral method. This it is faster in the perimeter of
+our study (see previous section). Howether, the same exploration and analysis with the
+Crank-Nicolson solvers should provide essentially the same results.
 
 \subsection{Defect Turbulence}
 
-Defect turbulence is characterized by the presence of defects, i.e. of points where the amplitude is equal to zero.
+Defect turbulence is characterized by the presence of defects, meaning points of the 2D space where the amplitude is equal to zero.
 Subsequently, the phase is undefined at the location of defects. The simulation used in order to compare our
 two solvers in the preceeding section was a first example of defect turbulence. Here is another example:
 
@@ -369,21 +412,48 @@ two solvers in the preceeding section was a first example of defect turbulence. 
   \label{fig:states_Ap1.0_Bm1.0}
 \end{figure}
 
+Comparing these figures shows the diversity of what we qualify as defect turbulence. The second case
+doesn't show defects as slowly moving points around which the amplitude is lower, but as curved lines instead.
+These lower-amplitude lines are also moving much faster than defect points. To be more precise, if the simulation
+is run for a suficiently long time, it is not impossible to imagine the first case to converge to a "frozen state",
+which is another behaviour of the CGLE that will the presented. Howether, at the stage shown here, the defects
+are actively moving and appearing/disappearing two by two.
+
+\subsection{Phase Turbulence}
+
+Phase turbulence can happen in a relatively small portion of phase space, adjacent to the BF line.
+It is characterized by the absence of defects, meaning that the amplitude is nonzero on the totality of
+the domain.\\
+
+In addition, phase turbulence is a good example of behaviour that is dependant on the initial condition.
+The following figure was obtained using a uniform initial condition equal to one, with a small phase perturbation.
+The same simulation made with the same random initial condition centered around zero
+could have led to defect turbulence.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/Fourier/states_Ap2.0_Bm0.7.png}
+  \caption{The amplitude is nowhere close to zero (there are no defects), and a cellular structure varies other time.}
+  \label{fig:states_Am3.5_Bm0.44}
+\end{figure}
+
 \subsection{Frozen States}
 
-Frozen states manifest cellular structures that become stable.
+Getting back to ransom inital conditions inside the unitary disk of the complex plane, 
+frozen states are recognizable by an immutability of amplitude after a certain time, and collection of
+small spirals around the defects.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{../figures/Fourier/states_Am0.2712_Bp0.8846.png}
-  \caption{The cellular structure does not change whatsoever over time once installed.}
+  \caption{The cellular structure does not change whatsoever over time once it is installed.}
   \label{fig:states_Ap1.0_Bm1.0}
 \end{figure}
 
 \subsection{Nucleation}
 
-Nucleation is a phenomenon of competition between defects that lead to stabilization. In the phase space,
-a small number of spirals (often only one in our small case) slowly take over the whole space. The following
+Lastly, nucleation is a phenomenon of competition between defects that leads to stabilization. In phase,
+a small number of spirals (often only one in our small case) slowly takes over the whole space. The following
 figure shows this evolution around the stabilization.
 
 \begin{figure}[H]
@@ -393,9 +463,12 @@ figure shows this evolution around the stabilization.
   \label{fig:states_Am3.5_Bp0.45}
 \end{figure}
 
+Once the conquest of the whole domain is complete, a frozen state is created (with usually larger cells than
+in the above example of frozen state).
+
 \section{Reconstruction of the phase diagram}
 
-An exploration of the phase diagram for $\alpha \in [0,4]$ and $\beta \in [-4,4]$ is performed.
+An exploration of the phase diagram for $\alpha \in [-1,4]$ and $\beta \in [-5,0]$ is performed.
 The protocol for each point is as follows:
 \begin{itemize}
   \item Simulate the CGLE with a initial condition randomely perturbed compared to a stable known solution.
@@ -412,15 +485,31 @@ The result of this exploration is shown in the following figure:
   \label{fig:Phase_Analysis_long}
 \end{figure}
 
-On this phase diagram, the Benjamin-Feir line clearly delimitates the stable and unstable zones of the parameter space. The no-defect area in the unstable zone corresponds to the phase turbulence regime, which is visibly separated from the amplitude turbulence zone.
+On this phase diagram, the Benjamin-Feir line clearly delimitates the stable and unstable zones
+of the parameter space. The no-defect area in the unstable zone corresponds to the phase turbulence regime,
+which is visibly separated from the defect turbulence regime.\\
 
-Another observation is that the density of defects increases the further we are from the Benjamin-Feir line, which was expected according to \cite{chate1996} (3.2 Defect turbulence): when the density of defects increases, spirals are not observed as their spatial extension is hindered by the other defects in their vicinity. It's also further from that line that we observe the highest oscillation amplitudes.
+Another observation is that the density of defects increases the further we are from the Benjamin-Feir
+line, which was expected according to \cite{chate1996} (3.2 Defect turbulence): when the density of
+defects increases, spirals are not observed as their spatial extension is hindered by the other defects
+in their vicinity. It's also further from that line that we observe the highest oscillation amplitudes.\\
 
-Furthermore, on that graph the breakdown of the Fourier solver is clearly visible on the left side, as $\beta$ decreases. The choice of the studied window of parameter is constrained by time as tracing those graphs takes around 4 hours and as improving the breakdown threshold would imply decreasing the time step.
+Furthermore, the breakdown of the Fourier solver is clearly visible on the left side,
+as $\beta$ decreases. The choice of the studied window of parameter is constrained by time because generating
+this graphs took around 4 hours and improving the breakdown threshold would imply decreasing the
+time step. Taking wrong parameters might lead (and has led) to simulations up to 17h long.
 
 \section{Conclusion}
 
-Our numerical analysis has highlighted the underlying structure of the Ginzburg Landau equation.
+In this project, the transition to disorder in spatially extended systems was investigated 
+through numerical simulations of the two-dimensional complex Ginzburg-Landau equation.\\
+
+While the accuracy of the two types of developped solvers was evaluated by the comparing numerical and theoretical
+growth rates in the case of the Benjamin-Feir instability, the compatibility of our simulations with the study
+of Chaté and Manneville \cite{chate1996} was investigated. The various behaviors of the simulation were tested and have shown
+the expected characteristics. In addition, the exploration of the phase diagram also corresponds to the one
+from \cite{chate1996}. In particular, it reveals the importance of the Benjamin-Feir line and puts forward a
+zone of instability where defect density is low and phase turbulence might occur.
 
 \clearpage
 \addcontentsline{toc}{section}{References}
