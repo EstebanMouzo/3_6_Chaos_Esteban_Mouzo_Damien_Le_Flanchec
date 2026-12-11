@@ -14,7 +14,6 @@ from pathlib import Path
 for path in sorted(Path("analysis").glob("SP_*.npz")):
 
     with np.load(path) as data:
-
         solution = data["solution"]
         alpha = float(data["alpha"])
         beta = float(data["beta"])
@@ -31,20 +30,20 @@ for path in sorted(Path("analysis").glob("SP_*.npz")):
 
 
 # Crank-Nicolson method
-# for path in sorted(Path("analysis").glob("CN_*.npz")):
-#
-#     with np.load(path) as data:
-#
-#         solution = data["solution"]
-#         alpha = float(data["alpha"])
-#         beta = float(data["beta"])
-#         x0 = float(data["x_min"])
-#         x1 = float(data["x_max"])
-#         n_points = int(data["n_points"])
-#         t_max = float(data["t_max"])
-#         n_t = int(data["n_t"])
-#
-#         CN = chaos.CrankNicolson(x0, x1, n_points, t_max, n_t, alpha, beta)
-#         CN.times = data["times"]
-#
-#     chaos.animate_Ginzburg_Landau_2D_AP(CN, solution)
+for path in sorted(Path("analysis").glob("CN_*.npz")):
+
+    with np.load(path) as data:
+
+        solution = data["solution"]
+        alpha = float(data["alpha"])
+        beta = float(data["beta"])
+        x0 = float(data["x_min"])
+        x1 = float(data["x_max"])
+        n_points = int(data["n_points"])
+        t_max = float(data["t_max"])
+        n_t = int(data["n_t"])
+
+        CN = chaos.CrankNicolson(x0, x1, n_points, t_max, n_t, alpha, beta)
+        CN.times = data["times"]
+
+    chaos.animate_Ginzburg_Landau_2D_AP(CN, solution)
