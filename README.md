@@ -19,9 +19,9 @@ Landau equation in two spatial dimensions, with periodic boundary conditions.
 │   └── chaos_design_Fourier.ipynb
 |   └── chaos_design.ipynb
 ├── analysis/                       scripts that turn results into figures
-│   ├── animations.py
-│   └── Benjamin_Feir.py
-│   └── plots.py
+│   ├── animations.py               creates animations from simulation
+│   └── Benjamin_Feir.py            plots the growth rate analysis from make run
+│   └── plots.py                    creates plots from simulation
 ├── production/                     code that generates the data
 │   ├── chaos/                      the simulation library
 │   │   ├── crank_nicolson.py       CN solver
@@ -52,10 +52,24 @@ followed by `pip install pytest ruff jupyterlab`.
 
 ## Usage
 
+All the necessary figures for the report can be recreated with make all, with the exception of Phase_Analysis_4h.png, which can only be redone in the Fourier notebook. This is beacause this particular figure takes several hours to be completed. (With bad parameters, it can take -- we know this by experience -- more than seventeen hours).
+
+In any case, for simplicity, some figures from our own compilation have been added to the github so that
+"make report" can work immediately. The current version of the report can also be found in the corresponding repository. A few nice animations are also added in the figures repository.
+
 ```bash
 make test                   # run the unit tests
+make run                    # computes the simulations needed for the report (20-30 min)
 make plots                  # run plots
-make animations             # run animations (which takes much longer)
-make Beloussov_Jabotinski   # run the Beloussov_Jabotinski reaction example
+make animations             # run animations (takes longer than plots)
+make Benjamin-Feir          # run the Benjamin-Feir analysis from run
 make report                 # compile report/chaos.pdf
+make custom                 # computes a custom simulation
+```
+
+To generate the report, simply execute "make all".
+
+To create a custom simulation, use for example:
+```bash
+uv run python production/custom.py --alpha 2 --beta -0.7 --t_max 300 --dt 0.02 --n_points 256 --L 100 --method SP --ic random
 ```

@@ -188,8 +188,8 @@ The grid is discretised in the same manner as in the Pseudo Spectral method, whi
 The solver alternatingly solves for every $n$-th time step two sets of equations.
 Noting $\delta_p u_{i,j}=u_{i,j - e_p} - 2u_{i,j} +u_{i,j + e_p}$, where $p=x,y$ and $e_x=(1,0)$, $e_y=(0,1)$, we have the i-axis sweep for every $j \in [1;N]$:
 \begin{equation}
-    -\frac{(1 + \alpha i)}{\Delta x^{2}}\delta_x u_{i,j}^{\frac{n+1}{2}}
-    +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{\frac{n+1}{2}}
+    -\frac{(1 + \alpha i)}{\Delta x^{2}}\delta_x u_{i,j}^{n+\frac{1}{2}}
+    +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{n+\frac{1}{2}}
     =\frac{(1 + \alpha i)}{\Delta x^{2}}\delta_x u_{i,j}^{n}
     +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{n} -(1 + \beta i)|u_{i,j}^{n}|^{2}*u_{i,j}^{n}
 \end{equation}
@@ -197,13 +197,13 @@ and the j-axis sweep for every $i \in [1;N]$.
 \begin{equation}
     -\frac{(1 + \alpha i)}{\Delta y^{2}}\delta_y u_{i,j}^{n+1}
     +(\frac{-1}{2}+\frac{2}{\Delta t})u_{i,j}^{n+1}
-    =\frac{(1 + \alpha i)}{\Delta y^{2}}\delta_y u_{i,j}^{\frac{n+1}{2}}
-    +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{\frac{n+1}{2}} -(1 + \beta i)|u_{i,j}^{\frac{n+1}{2}}|^{2}*u_{i,j}^{\frac{n+1}{2}}
+    =\frac{(1 + \alpha i)}{\Delta y^{2}}\delta_y u_{i,j}^{n+\frac{1}{2}}
+    +(\frac{1}{2}+\frac{2}{\Delta t})u_{i,j}^{n+\frac{1}{2}} -(1 + \beta i)|u_{i,j}^{n+\frac{1}{2}}|^{2}*u_{i,j}^{n+\frac{1}{2}}
 \end{equation}
 
 \\
 
-These equations can be rewritten in matricial form as linear equations in $u_{n+frac{1}{2}}$ and $u_{n+1}$.
+These equations can be rewritten in matricial form as linear equations in $u_{n+\frac{1}{2}}$ and $u_{n+1}$.
 The right hand side terms can be written as a linear term in $u_n$ (resp $u_{n+\frac{1}{2}}$) plus a cubic nonlinear term.
 \begin{equation}
     Au_{.,j}^{n+\frac{1}{2}} = Bu_{.,j}^{n} + f(u_{.,j}^{n})
@@ -240,9 +240,9 @@ The main differences between those numerical methods are computational speed and
 
 On a simple benchmark ($x_{\min}=0$, $x_{\max}=100$, $N=256$, $t_{\max}=50$, $\Delta t=0.05$),
 the Fourier solver outperforms the Crank Nicolson solvers as it runs in 9.4s, while the tridiagonal
-solver runs in 22.4s (2,4 times slower). The other Crank Nicolson solvers are tremendously slower:
-the Toeplitz solver runs in 5min 25s so 34,6 times slower than the Fourier, while the dense solver
-runs in more than an hour (>380 times slower).
+solver runs in 22.4s (2.4 times slower). The other Crank Nicolson solvers are tremendously slower:
+the Toeplitz solver runs in 5min 25s so 34.6 times slower than the Fourier, while the dense solver
+runs in more than an hour ($>380$ times slower).
 However all Crank Nicolson solvers could potentially be parallelised for improved performance
 - depending on scipy solvers' own optimisation, though such feature has not been implemented
 here.\\
@@ -306,7 +306,7 @@ throughout this paper.
 The specific type of behaviour illustrated by the $(\alpha, \beta)$ couple is called defect turbulence and
 will the explained shortly. For now, let us observe that with the exception of the position of the defects
 (i.e. the blue dots where the amplitude vanishes), the simulations show the same behaviour. The transition
-times of establishment of this regime from the random initial condition are also essentialy the same (<50 here).
+times of establishment of this regime from the random initial condition are also essentialy the same ($<50$ here).
 
 \subsubsection*{Validation with the Benjamin-Feir instability}
 
@@ -480,7 +480,7 @@ The result of this exploration is shown in the following figure:
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{../figures/Phase_Analysis_17h.png}
+  \includegraphics[width=\textwidth]{../figures/Phase_Analysis_4h.png}
   \caption{The dotted blue line corresponds to the Benjamin-Feir criterium.}
   \label{fig:Phase_Analysis_long}
 \end{figure}
