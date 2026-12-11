@@ -50,14 +50,14 @@ followed by `pip install pytest ruff jupyterlab`.
 
 ## Usage
 
-All the necessary figures for the report can be recreated with make all, with the exception of Phase_Analysis_4h.png, which can only be redone in the Fourier notebook. This is beacause this particular figure takes several hours to be completed. (With bad parameters, it can take -- we know this by experience -- more than seventeen hours).
+All the necessary figures for the report can be recreated with make all, with the exception of Phase_Analysis_4h.png, which can only be redone in the Fourier notebook. This is beacause this particular figure takes several hours to be completed. (With bad parameters, it can take more than seventeen hours).
 
 In any case, for simplicity, some figures from our own compilation have been added to the github so that
 "make report" can work immediately. The current version of the report can also be found in the corresponding repository. A few nice animations are also added in the figures repository.
 
 ```bash
 make test                   # run the unit tests
-make run                    # computes the simulations needed for the report (20-30 min)
+make run                    # computes the simulations needed for the report (~40 min)
 make plots                  # run plots
 make animations             # run animations (takes longer than plots)
 make Benjamin_Feir          # run the Benjamin-Feir analysis from run
